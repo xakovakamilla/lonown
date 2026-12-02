@@ -1,0 +1,134 @@
+/* Slide-by-slide site: faithful reproduction of the pptx deck */
+@font-face{
+  font-family:"TikTok Sans";
+  src:url("../assets/fonts/tiktoksans-var-cyr.woff2") format("woff2");
+  font-weight:300 900; font-display:swap;
+  unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face{
+  font-family:"TikTok Sans";
+  src:url("../assets/fonts/tiktoksans-var-latin.woff2") format("woff2");
+  font-weight:300 900; font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+/* cover title only (Latin) */
+@font-face{
+  font-family:"Jost";
+  src:url("../assets/fonts/jost-var-latin.woff2") format("woff2");
+  font-weight:300 400; font-display:swap;
+  unicode-range:U+0000-00FF,U+2000-206F;
+}
+
+:root{--bg:#131313;--fg:#f0ede6}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--fg);
+  font-family:"TikTok Sans",system-ui,sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+#deck{
+  height:100vh; height:100dvh;
+  overflow-y:auto; overflow-x:hidden;
+  scrollbar-width:none;
+}
+#deck::-webkit-scrollbar{display:none}
+
+.slide{
+  height:100vh; height:100dvh;
+  display:flex; align-items:center; justify-content:center;
+  position:relative;
+}
+
+/* landscape screens: one slide per screen, snapping like a presentation */
+@media (min-aspect-ratio: 4/3){
+  #deck:not(.m){scroll-snap-type:y mandatory}
+  #deck:not(.m) .slide{scroll-snap-align:start}
+}
+
+/* portrait / narrow screens: the 1280x720 stage scales down by width and
+   becomes much shorter than the viewport, so pack slides to the scaled
+   stage height instead of a full screen each */
+@media (max-aspect-ratio: 4/3){
+  .slide{
+    height:calc(720px * var(--s, 1));
+    margin:clamp(20px, 4vh, 40px) 0;
+  }
+}
+
+/* fixed 1280x720 design canvas, scaled to fit the viewport */
+.stage{
+  width:1280px; height:720px;
+  position:relative; flex:none; overflow:hidden;
+  background:var(--bg); color:var(--fg);
+  transform:scale(var(--s,1));
+}
+.stage .el{
+  position:absolute;
+  opacity:0; transition:opacity .7s ease;
+}
+.slide.in .stage .el{opacity:1}
+.stage img,.stage video{
+  width:100%; height:100%;
+  object-fit:cover; display:block;
+  background:#0c0c0c;
+}
+/* text boxes: column so the pptx vertical anchor maps to justify-content */
+.stage .txt{
+  display:flex; flex-direction:column;
+  white-space:pre-wrap; overflow:visible;
+}
+
+/* dot navigation on the right edge */
+#dots{
+  position:fixed; right:clamp(10px,1.6vw,22px); top:50%; z-index:10;
+  transform:translateY(-50%);
+  display:flex; flex-direction:column; gap:12px;
+}
+#dots button{
+  width:8px; height:8px; border-radius:50%;
+  border:0; padding:0; cursor:pointer;
+  background:rgba(240,237,230,.28);
+  transition:background .25s, transform .25s;
+}
+#dots button:hover{background:rgba(240,237,230,.6)}
+#dots button.on{background:var(--fg); transform:scale(1.25)}
+
+/* ============ mobile reflow (narrow screens) ============
+   JS rebuilds each slide as a vertical column and marks the deck with .m */
+#deck.m .slide{height:auto; margin:0; display:block}
+body.m #dots{display:none}
+.mslide{
+  max-width:680px; margin:0 auto;
+  padding:36px 18px 28px;
+  color:var(--fg); background:var(--bg);
+  opacity:0; transform:translateY(14px);
+  transition:opacity .7s ease, transform .7s ease;
+}
+.slide.in .mslide{opacity:1; transform:none}
+.m-txt{margin:0 0 14px; overflow-wrap:break-word; white-space:pre-wrap}
+.m-head{margin-bottom:16px}
+
+/* cover: full screen, centered */
+.mslide.m-cover{
+  min-height:100vh; min-height:100svh;
+  display:flex; flex-direction:column; justify-content:center;
+}
+.m-cover .m-head p span{font-size:clamp(40px,13vw,60px)!important}
+.m-cover .m-head p{line-height:1.05!important}
+
+/* media block: full-width clips, then two balanced columns (built in JS) */
+.m-media{margin-top:18px; display:flex; flex-direction:column; gap:8px}
+.m-cols{display:flex; gap:8px; align-items:flex-start}
+.m-col{flex:1; min-width:0; display:flex; flex-direction:column; gap:8px}
+.m-cell{position:relative; overflow:hidden; border-radius:4px; background:#0c0c0c}
+.m-cell img,.m-cell video{width:100%; height:100%; object-fit:cover; display:block}
+/* thin divider between slides */
+#deck.m .slide + .slide .mslide{border-top:1px solid #1f1f1f}
+
+@media (prefers-reduced-motion: reduce){
+  .stage .el,.mslide{transition:none; opacity:1; transform:none}
+  #deck:not(.m){scroll-snap-type:none}
+}
